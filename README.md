@@ -8,7 +8,8 @@ Found on a 2018 Citroën Jumper campervan by logging the bus for weeks and doing
 The bus is easy to reach (OBD socket pins 6/14) and carries doors, ignition, key fob, lights,
 indicators, handbrake, seatbelt, speed, rpm, coolant, outside temperature, fuel level, range,
 odometer, cruise control, reverse/parking sensors and more. That's useful for camper automation,
-Home Assistant, dash displays, alarms or trip logging.
+Home Assistant, dash displays, alarms or trip logging. Combined with standard OBD, it even shows when
+the **DPF regenerates** ([docs/OBD_AND_DPF.md](docs/OBD_AND_DPF.md)).
 
 **→ The map: [docs/CAN_SIGNALS.md](docs/CAN_SIGNALS.md)**
 
@@ -17,6 +18,7 @@ Home Assistant, dash displays, alarms or trip logging.
 | Path | What |
 |---|---|
 | `docs/CAN_SIGNALS.md` | Decoded signals with scaling and evidence; undecoded candidates; X250 comparison |
+| `docs/OBD_AND_DPF.md` | Which standard OBD PIDs the engine ECU answers (and which not), a DPF loading index, spotting regenerations from heat + extra fuel |
 | `docs/WIRING.md` | How to connect an ESP32 + CAN transceiver to the OBD socket |
 | `firmware/x290_can_logger/` | Arduino sketch for ESP32 / ESP32-S3; **listen-only**; USB serial and/or Wi-Fi TCP stream; phone page for marked tests |
 | `tools/record.py` | Stream → daily CSV files |
