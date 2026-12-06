@@ -1,0 +1,5 @@
+firmware/*/secrets.h
+firmware/*/build/
+captures/
+__pycache__/
+*.pyc
