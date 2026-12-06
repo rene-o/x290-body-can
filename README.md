@@ -60,6 +60,8 @@ With hardware:
   body CAN, 11-bit IDs; several payloads match ours byte for byte (see the map).
 - [tnsozcan/ducato-2023-can-dashboard](https://github.com/tnsozcan/ducato-2023-can-dashboard) — 2023
   Ducato instrument cluster on the bench (different buses and IDs).
+- [rene-o/dynavision-pi-dash](https://github.com/rene-o/dynavision-pi-dash) — our dashboard and rear camera on the
+  Dynavision reversing monitor with a Raspberry Pi, using reverse and other signals from this map.
 - [iDoka/awesome-automotive-can-id](https://github.com/iDoka/awesome-automotive-can-id) — index of CAN ID
   collections for many vehicles.
 
