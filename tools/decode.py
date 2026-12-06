@@ -73,7 +73,7 @@ def _seatbelt(d):  # 0x621401A
 def _engine(d):  # 0x4214001
     if len(d) < 7:
         return {}
-    return {"coolant_c": d[3] - 40, "rpm": d[6] * 32}
+    return {"coolant_c": d[3] - 40, "rpm": d[6] * 32 + 16}   # middle of the 32 rpm step
 
 
 def _speed(d):  # 0x4394000
@@ -126,6 +126,19 @@ def _startstop(d):  # 0x6314000
     return {"start_stop_enabled": _bit(d, 6, 0x04)} if len(d) > 6 else {}
 
 
+# rpm per km/h by gear, 2018 Jumper 6-speed manual (docs/CAN_SIGNALS.md "Gear (computed)")
+GEAR_RATIOS = {1: 151.7, 2: 79.1, 3: 48.2, 4: 32.1, 5: 24.5, 6: 21.6}
+
+
+def infer_gear(speed_kmh, rpm, tolerance=0.055):
+    """Gear from speed and rpm, or None when slow, idling, clutching or between gears."""
+    if speed_kmh is None or rpm is None or speed_kmh < 15 or rpm < 900:
+        return None
+    ratio = rpm / speed_kmh
+    gear = min(GEAR_RATIOS, key=lambda g: abs(ratio / GEAR_RATIOS[g] - 1))
+    return gear if abs(ratio / GEAR_RATIOS[gear] - 1) <= tolerance else None
+
+
 DECODERS = {
     0x8014000: _ign, 0x6214000: _body, 0x2214000: _lights, 0x2294000: _fob, 0x621401A: _seatbelt,
     0x4214001: _engine, 0x4394000: _speed, 0x63D4000: _ambient, 0xA014003: _cruise, 0xC054003: _trip,
@@ -164,13 +177,17 @@ def main():
         src = (gzip.open if a.file.endswith(".gz") else open)(a.file, "rt", errors="replace")
     else:
         src = sys.stdin
-    state = {}
+    state, live = {}, {}
     for line in src:
         p = parse_line(line)
         if not p:
             continue
         t, cid, data = p
-        for k, v in decode_frame(cid, data).items():
+        sig = decode_frame(cid, data)
+        if "rpm" in sig or "speed_kmh" in sig:
+            live.update({k: sig[k] for k in ("rpm", "speed_kmh") if k in sig})
+            sig["gear"] = infer_gear(live.get("speed_kmh"), live.get("rpm"))
+        for k, v in sig.items():
             if state.get(k, object()) != v:
                 state[k] = v
                 print(json.dumps({"t": t, k: v}) if a.json else f"{t}  {k} = {v}", flush=True)

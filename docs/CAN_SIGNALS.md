@@ -37,7 +37,7 @@ extended-ID flag (`2214000` = 29-bit `0x02214000`).
 | Reverse / rear parking sensors | 6314018 b0, b3 | b0 ≠ 0xC0 = sensors active (reverse; appears ~1–1.5 s after selecting it); b3 obstacle step 0x0F far … 0x05 near | confirmed |
 | Road speed | 4394000 b0–1 | (b0 << 8 \| b1) / 16 km/h (~0.5 % above OBD speed) | confirmed vs OBD (r 0.999) |
 | Road speed (copy) | 4214006 b2–3 | /16 km/h; b4, b6 counters | confirmed vs OBD |
-| Engine rpm | 4214001 b6 | × 32 (b5 probably holds the low part, as on the X250) | confirmed vs OBD (r 0.95–0.99) |
+| Engine rpm | 4214001 b6 | × 32 (resolution 32 rpm; b5 is **not** the low byte here, unlike the X250) | confirmed vs OBD (r 0.95–0.99) |
 | Coolant temperature | 4214001 b3 | b3 − 40 °C | confirmed vs OBD (r 0.999, 20–102 °C) |
 | Engine load / torque | 4214001 b4 | 0–45, follows boost, load and airflow (r 0.92–0.97) | likely, scale unknown |
 | Outside temperature | 63D4000 b0 | b0 / 2 − 40 °C | confirmed vs OBD ambient (±0.7 °C) |
@@ -55,6 +55,26 @@ extended-ID flag (`2214000` = 29-bit `0x02214000`).
 | km countdown | 6254000 b1–2 | −1 per km; 0xFFFF until ready | likely the service indicator |
 | VIN | 3254000 | b0 = part 0…2, b1–7 ASCII (3 frames give the 17 characters) | confirmed |
 | Radio / infotainment | 6314024 b2 (+ E094024 wake) | 0x30 ignition on, 0x10 key-off standby, 0x20 radio on with key off | likely; radio-off not seen |
+
+## Gear (computed — not on the bus)
+
+The bus carries **no gear number** (manual gearbox). Compute it from road speed (`4394000`) and rpm
+(`4214001` b6 × 32): **ratio = rpm ÷ km/h**, then take the nearest gear below if it is within ~5 %.
+Medians from 651,000 CAN samples (10–13 Nov 2026, mixed mountain, country and motorway driving):
+
+| Gear | rpm per km/h | km/h per 1000 rpm | spread (1 σ) | samples |
+|---|---|---|---|---|
+| 1 | 151.7 | 6.6 | 1.6 % | 19,077 |
+| 2 | 79.1 | 12.6 | 1.3 % | 57,767 |
+| 3 | 48.2 | 20.8 | 0.8 % | 110,659 |
+| 4 | 32.1 | 31.2 | 0.6 % | 196,220 |
+| 5 | 24.5 | 40.8 | 0.5 % | 145,968 |
+| 6 | 21.6 | 46.3 | 0.5 % | 110,977 |
+
+Ignore samples below ~15 km/h or ~900 rpm, and expect a few wrong values during gear changes and with the
+clutch down. Against an OBD-based gear estimate this agreed 97–98 % of the time (~9,400 samples). These are
+our van's ratios (2018 Jumper, 6-speed manual, 225/75 R16C tyres): another engine, gearbox or tyre size
+shifts them. The table above was measured with rpm as b6 × 32 + 16 (middle of the 32 rpm step).
 
 ## Not decoded yet (good candidates for marked tests)
 
@@ -76,7 +96,7 @@ extended-ID flag (`2214000` = 29-bit `0x02214000`).
 
 Washer and horn (only a supply-voltage dip), the Trip button on the wiper stalk, Trip A/B figures,
 the dash central-lock button and the driver-door lock button, interior lock state, bonnet, door
-windows, gear number (manual box; derive it from speed / rpm). Clutch pedal: nothing with the engine
+windows, gear number (manual box; see "Gear (computed)" above). Clutch pedal: nothing with the engine
 off — retry with it running.
 
 ## Same layout as the 2009 X250
@@ -88,7 +108,7 @@ The X250 body CAN (11-bit IDs, also 50 kbit/s on OBD 6/14) documented in
 | X250 (11-bit) | X290 (29-bit) | Shared content |
 |---|---|---|
 | `0x180` | `2214000` | b0 0x80 brake, b1 lights (fog 0x02), b2 0x40/0x20 indicators |
-| `0x281` | `4214001` | b3 coolant − 40 °C, b6 rpm high byte (X250: (b6·256 + b5) / 8 = b6 × 32 + b5 / 8) |
+| `0x281` | `4214001` | b3 coolant − 40 °C, b6 rpm high byte (X250: (b6·256 + b5) / 8; on the X290 b5 is something else, so use b6 × 32) |
 | `0x286` | `4394000` | speed / 16 km/h (X250 uses b2–3, X290 b0–1) |
 
 If you have an X250 or a newer (2021+) Ducato, comparing IDs against this table is a quick start.
